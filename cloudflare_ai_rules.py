@@ -65,10 +65,13 @@ def main() -> None:
         print("Token OK (zone access)")
 
     zones = cf_request(token, "GET", f"/zones?name={domain}")
-    if not zones.get("result"):
-        print("Zone not found:", zones)
-        sys.exit(1)
-    zone_id = zones["result"][0]["id"]
+    zone_id = os.environ.get("CLOUDFLARE_ZONE_ID", "").strip()
+    if not zone_id:
+        if not zones.get("result"):
+            print("Zone not found:", zones)
+            print("Set CLOUDFLARE_ZONE_ID in ~/.cloudflare.env if token lacks Zone:Read")
+            sys.exit(1)
+        zone_id = zones["result"][0]["id"]
     print(f"ZONE_ID={zone_id}")
 
     cache_expr = (

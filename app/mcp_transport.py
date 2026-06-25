@@ -13,7 +13,7 @@ from tool_registry import invoke_tool, mcp_tools_list
 
 MCP_VERSION = "2024-11-05"
 SERVER_NAME = "toolapi"
-SERVER_VERSION = "1.9.2"
+SERVER_VERSION = "1.9.3"
 
 _sessions: Dict[str, asyncio.Queue] = {}
 

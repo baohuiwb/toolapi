@@ -27,16 +27,23 @@ def main() -> None:
         print("Missing CLOUDFLARE_API_TOKEN")
         sys.exit(1)
 
-    zones = json.loads(
-        urllib.request.urlopen(
-            urllib.request.Request(
-                f"{API}/zones?name={DOMAIN}",
-                headers={"Authorization": f"Bearer {token}"},
-            ),
-            timeout=60,
-        ).read().decode()
-    )
-    zone_id = zones["result"][0]["id"]
+    zone_id = os.environ.get("CLOUDFLARE_ZONE_ID", "").strip()
+    if not zone_id:
+        zones = json.loads(
+            urllib.request.urlopen(
+                urllib.request.Request(
+                    f"{API}/zones?name={DOMAIN}",
+                    headers={"Authorization": f"Bearer {token}"},
+                ),
+                timeout=60,
+            ).read().decode()
+        )
+        if not zones.get("result"):
+            print("Zone not found — set CLOUDFLARE_ZONE_ID in ~/.cloudflare.env")
+            print("(Zone ID for toolapi.org: 7f2bbd3047ba5c7d93813213711a0c24)")
+            sys.exit(1)
+        zone_id = zones["result"][0]["id"]
+    print(f"ZONE_ID={zone_id}")
     prefixes = [f"{DOMAIN}{p}" for p in PATHS]
     prefixes += [f"www.{DOMAIN}{p}" for p in PATHS[:3]]
 

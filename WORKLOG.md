@@ -1,5 +1,33 @@
 # ToolAPI 工作日志
 
+## v1.9.3 — 安全 + 状态页 + 门户 v2（2026-06-25）
+
+### 安全
+- `ops/setup-ssh-keys-all.sh` — 189 公钥 → 7 台 VPS
+- `ops/lock-beszel-port.sh` — 45876 仅 189 + 集群
+- `ops/ssh-config.example` — ProxyJump 别名
+- Cockpit 已从 189 卸载；install/setup 模板移除 Cockpit
+
+### 产品
+- `/status.html` — 公开集群状态页
+- `/guides/zh-toolapi-mcp-getting-started.html` — 中文 MCP 入门
+- 子域 landing 增强（用例、面包屑、hreflang）
+
+### 门户 189:8400
+- Live 仪表盘（vps-live.json · 60s 刷新）
+- 快捷运维区 + 脚本推荐首选
+- `ops/sync-portal.py` / `deploy-via-189.py`
+
+### 推广
+- PulseMCP 待发邮件、Show HN / Reddit 文案
+- GitHub README 徽章 + status 链接
+
+### 运维
+- crontab：inventory 每 30 分钟、verify-all 每日
+- `ops/rotate-cf-token.md` Runbook
+
+---
+
 ## v1.9.2 — 曝光增强（2026-06-24）
 
 ### 人类 SEO

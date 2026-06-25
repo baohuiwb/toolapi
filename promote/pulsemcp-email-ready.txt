@@ -1,0 +1,28 @@
+Subject: List ToolAPI — free public MCP server v1.9.3 (81 tools, MCP Registry)
+
+Hi PulseMCP team,
+
+I'd like to suggest **ToolAPI** for your MCP directory.
+
+**ToolAPI** — https://toolapi.org  
+Free MCP server for AI agents (81 tools, 18 workflows, no API key).
+
+Discover:  https://toolapi.org/discover.json  
+AI index:  https://toolapi.org/ai.txt  
+Manifest:  https://toolapi.org/for-ai.json  
+Status:    https://toolapi.org/status.html  
+MCP SSE:   https://toolapi.org/sse  
+MCP HTTP:  https://toolapi.org/mcp  
+Workflows: https://toolapi.org/workflows.json  
+Connect:   https://toolapi.org/connect.html  
+Registry:  org.toolapi/hub on registry.modelcontextprotocol.io  
+GitHub:    https://github.com/baohuiwb/toolapi  
+Server card: https://toolapi.org/.well-known/mcp/server-card.json
+
+Capabilities: Cron, JSON/YAML/XML/JSONPath, JSON Schema validation, semver batch,
+timezone, regex, hash, UUID, QR, Markdown/HTML, IP geolocation, CIDR, JWT decode,
+color/unit conversion, and static reference data.
+
+No authentication required. Fair-use rate limiting only.
+
+Thanks for maintaining PulseMCP!

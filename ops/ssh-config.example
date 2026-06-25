@@ -1,0 +1,36 @@
+# ToolAPI cluster SSH — copy to ~/.ssh/config (Windows: C:\Users\YOU\.ssh\config)
+# Prerequisite: your public key on wzm@192.168.199.189; 189 key on all VPS root.
+
+Host toolapi-jump
+  HostName 192.168.199.189
+  User wzm
+  IdentityFile ~/.ssh/id_ed25519
+
+Host toolapi-hub toolapi-cron toolapi-json toolapi-remote toolapi-time toolapi-hash toolapi-regex
+  User root
+  IdentityFile ~/.ssh/id_ed25519
+  ProxyJump toolapi-jump
+  StrictHostKeyChecking accept-new
+
+Host toolapi-hub
+  HostName 140.246.38.7
+
+Host toolapi-cron
+  HostName 101.91.166.23
+
+Host toolapi-json
+  HostName 101.91.211.160
+
+Host toolapi-remote
+  HostName 203.33.214.114
+
+Host toolapi-time
+  HostName 140.246.12.16
+
+Host toolapi-hash
+  HostName 140.246.61.219
+
+Host toolapi-regex
+  HostName 101.91.161.1
+
+# Example: ssh toolapi-hub systemctl status toolapi-hub

@@ -21,6 +21,7 @@ from hub_pages import (
     site_landing_html,
     tools_catalog_html,
     connect_page_html,
+    status_page_html,
     guide_page_html,
     guide_slugs,
     tools_catalog_json,
@@ -178,9 +179,11 @@ def sitemap_entries() -> list:
         (f"{hub}/index.html", "1.0", "daily"),
         (f"{hub}/tools.html", "0.9", "weekly"),
         (f"{hub}/connect.html", "0.9", "monthly"),
+        (f"{hub}/status.html", "0.8", "hourly"),
         (f"{hub}/guides/cursor-mcp-setup.html", "0.7", "monthly"),
         (f"{hub}/guides/json-schema-validation-mcp.html", "0.7", "monthly"),
         (f"{hub}/guides/free-mcp-server-comparison.html", "0.7", "monthly"),
+        (f"{hub}/guides/zh-toolapi-mcp-getting-started.html", "0.7", "monthly"),
         (f"{hub}/for-ai.json", "0.8", "daily"),
         (f"{hub}/discover.json", "0.8", "daily"),
         (f"{hub}/for-ai.txt", "0.6", "weekly"),
@@ -720,6 +723,23 @@ def connect_html():
         connect_page_html(DOMAIN, SERVER_VERSION),
         media_type="text/html; charset=utf-8",
         headers={"Cache-Control": "public, max-age=3600"},
+    )
+
+
+@app.get("/status.html", response_class=PlainTextResponse)
+def status_html():
+    if SITE != "hub":
+        raise HTTPException(404, "status.html only on hub")
+    snapshot = landing_status_snapshot()
+    return PlainTextResponse(
+        status_page_html(
+            DOMAIN,
+            SERVER_VERSION,
+            landing_services_manifest(),
+            status_snapshot=snapshot,
+        ),
+        media_type="text/html; charset=utf-8",
+        headers={"Cache-Control": "public, max-age=300"},
     )
 
 

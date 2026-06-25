@@ -278,8 +278,10 @@ def hub_landing_html(
       <div class="card"><h3>Guides</h3><ul>
         <li><a href="/connect.html">Connect MCP</a></li>
         <li><a href="/guides/cursor-mcp-setup.html">Cursor setup</a></li>
+        <li><a href="/guides/zh-toolapi-mcp-getting-started.html">MCP 入门（中文）</a></li>
         <li><a href="/guides/json-schema-validation-mcp.html">JSON Schema</a></li>
         <li><a href="/guides/free-mcp-server-comparison.html">Why ToolAPI</a></li>
+        <li><a href="/status.html">Status</a></li>
       </ul></div>
       <div class="card"><h3>Subdomains</h3><ul>
         <li><a href="https://cron.{domain}/index.html">Cron</a> · <a href="https://json.{domain}/index.html">JSON</a></li>
@@ -573,6 +575,32 @@ _GUIDES = {
 <p><a href="/connect.html">Connect in Cursor</a> · <a href="/tools.html">Browse tools</a> · <a href="/discover.json">discover.json</a></p>
 """,
     },
+    "zh-toolapi-mcp-getting-started": {
+        "title": "ToolAPI MCP 入门指南（中文）",
+        "title_zh": "永久免费 · 81 工具 · 无需 API Key",
+        "desc": "ToolAPI 中文入门：什么是 MCP、如何在 Cursor 连接 toolapi.org、常用工具与子域说明。",
+        "body": """
+<p><strong>ToolAPI</strong> 是面向 AI 智能体的永久免费公共 MCP 服务，提供 <strong>81 个开发者工具</strong> 与 <strong>18 条 workflow</strong>，无需注册或 API Key。</p>
+<h2>什么是 MCP？</h2>
+<p>MCP（Model Context Protocol）让 Cursor、Claude Desktop 等客户端可以调用外部工具。ToolAPI 提供 cron 解析、JSON Schema 校验、semver 批量检查、哈希、正则、时区、IP 地理等能力。</p>
+<h2>在 Cursor 中连接（2 分钟）</h2>
+<ol>
+<li>打开 Cursor → 设置 → MCP，或编辑 <code>~/.cursor/mcp.json</code></li>
+<li>添加服务器 <code>toolapi</code>，URL 填 <code>https://toolapi.org/sse</code></li>
+<li>保存并重启 MCP，即可看到 81 个工具</li>
+</ol>
+<h2>AI 发现入口</h2>
+<ul>
+<li><a href="/discover.json">discover.json</a> — 精简索引</li>
+<li><a href="/for-ai.json">for-ai.json</a> — 完整能力清单</li>
+<li><a href="/ai.txt">ai.txt</a> — 纯文本爬虫索引</li>
+<li><a href="/status.html">status.html</a> — 集群状态页</li>
+</ul>
+<h2>子域分工</h2>
+<p>Hub 含全部 81 工具；子域专注单一领域：cron / json / time / regex / hash / remote。详见 <a href="/tools.html">工具目录</a>。</p>
+<p>英文连接教程：<a href="/connect.html">connect.html</a></p>
+""",
+    },
 }
 
 
@@ -600,6 +628,78 @@ def guide_page_html(domain: str, version: str, slug: str) -> Optional[str]:
     </div>
     <footer>ToolAPI v{version} · <a href="/index.html">Home</a></footer>
   </div>
+</body>
+</html>"""
+
+
+_SITE_USE_CASES: Dict[str, List[str]] = {
+    "cron": ["Parse & validate cron expressions", "Compute next run times", "Human-readable cron descriptions"],
+    "json": ["JSON/YAML/XML validate & convert", "JSONPath queries", "JSON Schema Draft-7 validation"],
+    "time": ["Current time in any timezone", "Convert between timezones", "ISO8601 formatting"],
+    "regex": ["Regex test & replace", "Markdown/HTML conversion", "Unit & color conversion"],
+    "hash": ["MD5/SHA hashes", "UUID / nanoid generation", "QR codes & JWT decode"],
+    "remote": ["IP geolocation", "CIDR calculations", "HTTP status & MIME lookups"],
+}
+
+
+def status_page_html(
+    domain: str,
+    version: str,
+    services_manifest: str,
+    status_snapshot: Optional[dict] = None,
+) -> str:
+    canonical = f"https://{domain}/status.html"
+    services = json.loads(services_manifest)
+    overall_html, status_rows, status_detail = _render_status_rows(services, status_snapshot)
+    snapshot_json = json.dumps(status_snapshot or {}, ensure_ascii=False)
+    return f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+{_head(domain, "ToolAPI Status — Cluster Health", f"Live status for ToolAPI MCP cluster — {len(services)} nodes, v{version}.", canonical)}
+  <style>{_PAGE_CSS}</style>
+</head>
+<body>
+  <div class="wrap" style="padding-top:1.5rem">
+    <p class="nav-top"><a href="/index.html">← ToolAPI</a> · <a href="/connect.html">Connect</a> · <a href="/api/status">JSON</a></p>
+    <h1>ToolAPI Status</h1>
+    <p class="muted">集群健康 · v{version} · {status_detail}</p>
+    <div class="stats">
+      <div class="stat"><b id="overall-pill">{overall_html}</b><span>Overall</span></div>
+      <div class="stat"><b>81</b><span>MCP tools (hub)</span></div>
+      <div class="stat"><b>18</b><span>Workflows</span></div>
+      <div class="stat"><b>0</b><span>API key required</span></div>
+    </div>
+    <div class="status-panel">
+      <h2 style="margin-top:0">Nodes</h2>
+      <table class="status-table">
+        <thead><tr><th>Service</th><th>Tools</th><th>Status</th><th>Version</th><th>Links</th></tr></thead>
+        <tbody id="status-rows">{status_rows or '<tr><td colspan="5">Loading…</td></tr>'}</tbody>
+      </table>
+      <p class="muted" style="font-size:0.8rem;margin-top:1rem">Auto-refresh every 60s · <a href="/api/status">/api/status</a></p>
+    </div>
+    <div class="card">
+      <h3>Directories</h3>
+      <ul class="muted">
+        <li><a href="https://registry.modelcontextprotocol.io/v0.1/servers?search=org.toolapi" target="_blank" rel="noopener">MCP Registry — org.toolapi/hub</a></li>
+        <li><a href="https://smithery.ai/servers/wzm19900513/toolapi" target="_blank" rel="noopener">Smithery listing</a></li>
+        <li><a href="https://github.com/baohuiwb/toolapi" target="_blank" rel="noopener">GitHub — baohuiwb/toolapi</a></li>
+      </ul>
+    </div>
+    <footer>ToolAPI v{version} · <a href="/index.html">Home</a> · <a href="/discover.json">discover.json</a></footer>
+  </div>
+  <script type="application/json" id="init-status">{snapshot_json}</script>
+  <script>
+    async function refreshStatus() {{
+      try {{
+        const r = await fetch('/api/status', {{ cache: 'no-store' }});
+        if (!r.ok) return;
+        const d = await r.json();
+        const pill = document.getElementById('overall-pill');
+        if (pill) pill.textContent = d.overall || 'unknown';
+      }} catch (e) {{}}
+    }}
+    setInterval(refreshStatus, 60000);
+  </script>
 </body>
 </html>"""
 
@@ -639,6 +739,9 @@ def site_landing_html(
     tools_ul = "\n".join(f"<li><code>{t}</code></li>" for t in tool_names[:30])
     more = f"<li>… and {len(tool_names) - 30} more</li>" if len(tool_names) > 30 else ""
     cfg = json.dumps({"mcpServers": {f"toolapi-{site}": {"url": f"{base}/sse"}}}, indent=2)
+    use_cases = _SITE_USE_CASES.get(site, [])
+    use_html = "".join(f"<li>{u}</li>" for u in use_cases) if use_cases else ""
+    use_block = f'<div class="card"><strong>Typical use cases</strong><ul>{use_html}</ul></div>' if use_html else ""
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -648,6 +751,8 @@ def site_landing_html(
   <meta name="description" content="{description}">
   <meta name="robots" content="index, follow">
   <link rel="canonical" href="{canonical}">
+  <link rel="alternate" hreflang="en" href="{canonical}">
+  <link rel="alternate" hreflang="zh" href="{canonical}">
   <meta property="og:type" content="website">
   <meta property="og:url" content="{canonical}">
   <meta property="og:title" content="{title} — ToolAPI">
@@ -658,9 +763,11 @@ def site_landing_html(
 </head>
 <body>
   <div class="wrap" style="padding-top:1.5rem">
+    <p class="nav-top"><a href="https://{domain}/index.html">← ToolAPI Hub</a> · <a href="https://{domain}/tools.html#{site}">Catalog</a> · <a href="https://{domain}/status.html">Status</a></p>
     <p class="badge">{tools_count} tools · v{version} · free</p>
     <h1>{title}</h1>
     <p class="muted">{description}</p>
+    {use_block}
     <div class="card">
       <strong>MCP connect</strong>
       <pre>{cfg}</pre>

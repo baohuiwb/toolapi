@@ -39,15 +39,42 @@ else
   exit 1
 fi
 
-# Ubuntu 18 + Python 3.8: stock fail2ban 0.10.2 may SyntaxError — upgrade via pip
+# Ubuntu 18 + Python 3.7+: stock fail2ban 0.10.2 SyntaxError on `async` keyword.
+# fail2ban is not on PyPI — use python3.6 shebang if available.
+PY_VER=$(python3 -c 'import sys; print(sys.version_info[:2])' 2>/dev/null || echo "3 6")
+PY_MAJOR=$(echo "$PY_VER" | awk '{print $1}')
+PY_MINOR=$(echo "$PY_VER" | awk '{print $2}')
+NEED_PY36=false
+if [[ "$PY_MAJOR" -ge 3 && "$PY_MINOR" -ge 7 ]]; then
+  NEED_PY36=true
+fi
 if ! fail2ban-server -t >/dev/null 2>&1; then
-  echo "fail2ban config test failed — trying pip upgrade..."
-  pip3 install -q --upgrade 'fail2ban>=1.0.0' 2>/dev/null || pip3 install -q fail2ban 2>/dev/null || true
-  if ! command -v fail2ban-server >/dev/null 2>&1; then
-    export DEBIAN_FRONTEND=noninteractive
-    apt-get install -y -qq fail2ban python3-pip 2>/dev/null || true
-    pip3 install -q --upgrade 'fail2ban>=1.0.0' 2>/dev/null || true
-  fi
+  NEED_PY36=true
+fi
+
+if [[ "$NEED_PY36" == true && -x /usr/bin/python3.6 ]]; then
+  echo "fail2ban: using python3.6 for fail2ban 0.10.2 (default python is ${PY_MAJOR}.${PY_MINOR})"
+  systemctl stop fail2ban 2>/dev/null || true
+  export DEBIAN_FRONTEND=noninteractive
+  apt-get install -y -qq fail2ban 2>/dev/null || true
+  for bin in /usr/bin/fail2ban-server /usr/bin/fail2ban-client /usr/bin/fail2ban-regex; do
+    [[ -f "$bin" ]] && sed -i '1s|^#!.*python3.*$|#!/usr/bin/python3.6|' "$bin"
+  done
+  mkdir -p /etc/systemd/system/fail2ban.service.d
+  cat > /etc/systemd/system/fail2ban.service.d/python36.conf <<'SVCEOF'
+[Service]
+ExecStart=
+ExecStart=/usr/bin/python3.6 /usr/bin/fail2ban-server -xf start
+ExecStop=/usr/bin/python3.6 /usr/bin/fail2ban-client stop
+ExecReload=/usr/bin/python3.6 /usr/bin/fail2ban-client reload
+SVCEOF
+  systemctl daemon-reload
+elif [[ "$NEED_PY36" == true ]]; then
+  echo "WARN: Python >=3.7 and no python3.6 — fail2ban may not start on this host"
+fi
+
+if ! fail2ban-server -t >/dev/null 2>&1 && [[ -x /usr/bin/python3.6 ]]; then
+  /usr/bin/python3.6 /usr/bin/fail2ban-server -t >/dev/null 2>&1 || true
 fi
 
 mkdir -p /etc/fail2ban

@@ -152,6 +152,8 @@ Landing page (pretty): {hub}/index.html
 Tools catalog: {hub}/tools.html
 Connect guide: {hub}/connect.html
 Guides: {hub}/guides/cursor-mcp-setup.html
+Chinese guide: {hub}/guides/zh-toolapi-mcp-getting-started.html
+Status page: {hub}/status.html
 
 Root / returns JSON for bots — use index.html if you are a human.
 
@@ -194,6 +196,7 @@ def ai_txt(domain: str, version: str) -> str:
 - Landing: {hub}/index.html
 - Tools browser: {hub}/tools.html
 - Connect tutorial: {hub}/connect.html
+- Status: {hub}/status.html
 - humans.txt: {hub}/humans.txt
 
 ## REST (no API key)

@@ -14,7 +14,7 @@
 | 工具 | ✅ | **81** 个 MCP 工具 + **9** 个只读资源 + **4** prompts |
 | **永久免费** | ✅ | 无 API Key、`sponsors.json`、120 rpm 防滥用 |
 | AI 发现 | ✅ | `for-ai.json`、`discover.json`、`humans.txt`、`index.html`、18 workflows |
-| 安全 | ✅ | fail2ban（集群互白 + wzm.show 主控白名单） |
+| 安全 | ✅ | fail2ban 7/7 · SSH 密钥脚本 · Beszel 45876 收口 |
 | 运营 | ✅ | stats、status、batch(25)、监控 crontab |
 | 7 台同步 | ✅ | **v1.9.1** · 6/6 子域健康 |
 | 运维自动化 | ✅ | 189 crontab：monitor / verify / inventory |
@@ -84,7 +84,7 @@ Cloudflare（HTTPS 443 · CDN · WAF）
 ### 2.1 基础设施
 
 - [x] 7 台 VPS 清理 + Beszel Agent
-- [x] 管理机 189：Beszel、Cockpit、`~/toolapi/`
+- [x] 管理机 189：Beszel、`~/toolapi/`、门户 8400
 - [x] FastAPI 部署（Python 3.8 / 3.10）
 - [x] Cloudflare Tunnel × 7 + 橙云 DNS
 - [x] 公网 8 地址 HTTPS 可用
@@ -222,7 +222,7 @@ toolapi/（仓库根）
 
 | 优先级 | 项 | 说明 |
 |--------|-----|------|
-| P1 | **各子域 HTML 文档页** | 除 hub 外子域仍无独立说明页 |
+| P1 | ~~**各子域 HTML 文档页**~~ | ✅ 基础 landing + v1.9.3 用例增强 |
 | P2 | **API Key / 限流** | 免费档 + 付费；CF Rate Limiting |
 | P2 | **MCP prompts 扩展** | resources 已有 4 项；prompts 仍为空 |
 | P3 | **变现** | Stripe、用量统计 |

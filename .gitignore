@@ -6,6 +6,8 @@ deploy.local.env
 !cloudflare.env.example
 cloudflare.env
 **/cloudflare.env
+cloudflare.local.env
+**/cloudflare.local.env
 data/api_keys.json
 
 # Keys / tokens
