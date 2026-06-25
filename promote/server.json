@@ -1,0 +1,33 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "org.toolapi/hub",
+  "title": "ToolAPI",
+  "description": "Free public MCP server for AI agents — 81 tools, 18 workflows, no API key.",
+  "websiteUrl": "https://toolapi.org",
+  "repository": {
+    "url": "https://github.com/baohuiwb/toolapi",
+    "source": "github"
+  },
+  "version": "1.9.2",
+  "remotes": [
+    {
+      "type": "sse",
+      "url": "https://toolapi.org/sse"
+    },
+    {
+      "type": "streamable-http",
+      "url": "https://toolapi.org/mcp"
+    }
+  ],
+  "_meta": {
+    "io.modelcontextprotocol.registry/publisher-provided": {
+      "forAiManifest": "https://toolapi.org/for-ai.json",
+      "discoverManifest": "https://toolapi.org/discover.json",
+      "serverCard": "https://toolapi.org/.well-known/mcp/server-card.json",
+      "documentation": "https://toolapi.org/MCP-REGISTRY.md",
+      "toolsCount": 81,
+      "workflowsCount": 18,
+      "authentication": "none"
+    }
+  }
+}

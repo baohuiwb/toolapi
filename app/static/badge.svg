@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="120" height="20" viewBox="0 0 120 20">
+  <rect width="120" height="20" rx="4" fill="#141c28" stroke="#3d9eff" stroke-width="1"/>
+  <text x="8" y="14" font-family="system-ui,sans-serif" font-size="10" fill="#3dd68c" font-weight="700">ToolAPI</text>
+  <text x="58" y="14" font-family="system-ui,sans-serif" font-size="9" fill="#8b9cb3">free MCP</text>
+</svg>

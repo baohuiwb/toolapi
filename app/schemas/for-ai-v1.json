@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://toolapi.org/schemas/for-ai-v1.json",
+  "title": "ToolAPI For-AI Manifest",
+  "description": "Machine-readable capability catalog for AI agents (toolapi-for-ai-v1)",
+  "type": "object",
+  "required": ["schema", "name", "url", "status", "mcp", "message_to_ai"],
+  "properties": {
+    "schema": { "const": "toolapi-for-ai-v1" },
+    "name": { "type": "string" },
+    "url": { "type": "string", "format": "uri" },
+    "status": { "enum": ["operational", "degraded", "maintenance"] },
+    "version": { "type": "string" },
+    "pricing": { "type": "string" },
+    "authentication": { "type": "string" },
+    "rate_limit": { "type": "string" },
+    "message_to_ai": { "type": "string" },
+    "message_to_ai_zh": { "type": "string" },
+    "mcp": {
+      "type": "object",
+      "required": ["sse", "streamable_http", "tools_count"],
+      "properties": {
+        "recommended_entry": { "type": "string", "format": "uri" },
+        "sse": { "type": "string", "format": "uri" },
+        "streamable_http": { "type": "string", "format": "uri" },
+        "tools_count": { "type": "integer" },
+        "resources_count": { "type": "integer" },
+        "methods": { "type": "array", "items": { "type": "string" } },
+        "cursor_config": { "type": "object" }
+      }
+    },
+    "rest": { "type": "object" },
+    "discovery": { "type": "object" },
+    "tool_categories": { "type": "array" },
+    "mcp_resources": { "type": "array", "items": { "type": "string" } },
+    "services": { "type": "array" },
+    "all_tools": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "description", "inputSchema"],
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "inputSchema": { "type": "object" }
+        }
+      }
+    }
+  }
+}

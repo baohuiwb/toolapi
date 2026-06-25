@@ -1,0 +1,31 @@
+# Local secrets — never commit
+deploy.local.env
+.env
+*.env
+!*.env.example
+!cloudflare.env.example
+cloudflare.env
+**/cloudflare.env
+data/api_keys.json
+
+# Keys / tokens
+*.pem
+*-key.pem
+.auth.json
+
+# Python / OS
+__pycache__/
+*.py[cod]
+.Python
+.venv/
+venv/
+
+# IDE / tools
+.idea/
+.vscode/
+*.log
+.agent-browser/
+
+# Build / temp
+*.tar.gz
+/tmp/

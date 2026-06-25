@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "toolapi": {
+      "url": "https://toolapi.org/sse"
+    },
+    "toolapi-cron": {
+      "url": "https://cron.toolapi.org/sse"
+    },
+    "toolapi-json": {
+      "url": "https://json.toolapi.org/sse"
+    }
+  }
+}
