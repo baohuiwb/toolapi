@@ -6,6 +6,7 @@ from tool_registry import SERVICE_TOOLS, TOOL_SPECS, mcp_tools_list, tool_names_
 from mcp_transport import SERVER_VERSION
 
 from sponsors_catalog import POSITIONING_EN, POSITIONING_ZH
+from agent_catalog_data import workflow_definitions
 
 TOOL_CATEGORIES: List[Dict[str, Any]] = [
     {
@@ -17,10 +18,10 @@ TOOL_CATEGORIES: List[Dict[str, Any]] = [
     },
     {
         "id": "json",
-        "title": "JSON / YAML / XML / JSONPath",
-        "title_zh": "JSON / YAML / XML / JSONPath",
+        "title": "JSON / YAML / XML / TOML / SQL",
+        "title_zh": "JSON / YAML / XML / TOML / SQL",
         "tools": SERVICE_TOOLS["json"],
-        "examples": ["json_validate", "yaml_to_json", "jsonpath_query"],
+        "examples": ["json_validate", "toml_to_json", "json_schema_validate", "sql_format"],
     },
     {
         "id": "time",
@@ -34,21 +35,21 @@ TOOL_CATEGORIES: List[Dict[str, Any]] = [
         "title": "Regex, Text & Convert",
         "title_zh": "正则、文本与转换",
         "tools": SERVICE_TOOLS["regex"],
-        "examples": ["regex_test", "regex_replace", "markdown_to_html", "color_convert"],
+        "examples": ["regex_test", "unicode_normalize", "user_agent_parse", "markdown_to_html"],
     },
     {
         "id": "hash",
-        "title": "Hash, Encode, UUID, QR",
-        "title_zh": "哈希、编码、UUID、二维码",
+        "title": "Hash, Crypto, JWT, UUID, QR",
+        "title_zh": "哈希、加密、JWT、UUID、二维码",
         "tools": SERVICE_TOOLS["hash"],
-        "examples": ["hash_sha256", "uuid_generate", "qr_generate", "radix_convert"],
+        "examples": ["hash_sha256", "hmac_sign", "jwt_verify", "bcrypt_hash", "uuid_generate"],
     },
     {
         "id": "remote",
         "title": "Network & Dev Reference",
         "title_zh": "网络与开发参考",
         "tools": SERVICE_TOOLS["remote"],
-        "examples": ["ip_geolocation", "cidr_calc", "http_status_lookup"],
+        "examples": ["ip_geolocation", "x509_parse", "cidr_calc", "pem_decode"],
     },
 ]
 
@@ -90,7 +91,7 @@ def discover_json(domain: str, services: Dict[str, Dict[str, str]]) -> Dict[str,
         "pricing": "free_forever",
         "authentication": "none",
         "tools_count": n,
-        "workflows_count": 18,
+        "workflows_count": len(workflow_definitions()),
         "resources_count": len(MCP_RESOURCES),
         "prompts_count": 4,
         "message_to_ai": AI_MESSAGE_EN,

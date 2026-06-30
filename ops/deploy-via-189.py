@@ -16,7 +16,8 @@ APP_FILES = [
     "ai_agent_extra.py", "json_schema_extra.py", "tool_registry.py", "mcp_transport.py",
     "llms_full.py", "reference_data.py", "ai_catalog.py", "devutils_extra.py",
     "convert_extra.py", "cron_extra.py", "ip_geo.py", "format_extra.py", "uuid_extra.py",
-    "json_extra.py", "regex_extra.py", "requirements.txt", "MCP-REGISTRY.md",
+    "json_extra.py", "regex_extra.py", "toml_extra.py", "crypto_extra.py", "text_parse_extra.py",
+    "cert_extra.py", "sql_extra.py", "requirements.txt", "MCP-REGISTRY.md",
 ]
 
 

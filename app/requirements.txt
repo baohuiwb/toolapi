@@ -8,3 +8,9 @@ markdown==3.5.2
 html2text==2020.1.16
 jsonpath-ng==1.6.1
 jsonschema==4.17.3
+tomli==2.0.1
+tomli-w==1.0.0
+PyJWT==2.8.0
+cryptography==42.0.5
+bcrypt==4.1.2
+sqlparse==0.4.4

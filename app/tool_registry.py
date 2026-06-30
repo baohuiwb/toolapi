@@ -1,5 +1,4 @@
 """Tool definitions and invocation — shared by REST and MCP."""
-import base64
 import csv
 import difflib
 import hashlib
@@ -42,6 +41,19 @@ from devutils_extra import (
 )
 from ip_geo import ip_geolocation as _ip_geolocation
 from json_schema_extra import json_schema_validate as _json_schema_validate
+from toml_extra import json_to_toml as _json_to_toml, toml_to_json as _toml_to_json, toml_validate as _toml_validate
+from sql_extra import sql_format as _sql_format
+from crypto_extra import (
+    bcrypt_hash as _bcrypt_hash,
+    bcrypt_verify as _bcrypt_verify,
+    hmac_sign as _hmac_sign,
+    hmac_verify as _hmac_verify,
+    jwt_decode as _jwt_decode,
+    jwt_sign as _jwt_sign,
+    jwt_verify as _jwt_verify,
+)
+from text_parse_extra import unicode_normalize as _unicode_normalize, user_agent_parse as _user_agent_parse
+from cert_extra import pem_decode as _pem_decode, x509_parse as _x509_parse
 from ai_agent_extra import (
     cron_matches as _cron_matches,
     email_validate as _email_validate,
@@ -89,6 +101,7 @@ SERVICE_TOOLS = {
         "yaml_validate", "yaml_to_json", "json_to_yaml", "xml_validate", "xml_format",
         "jsonpath_query", "json_merge", "json_flatten", "json_pretty_diff",
         "json_sort_keys", "json_type_summary", "json_schema_validate",
+        "toml_validate", "toml_to_json", "json_to_toml", "sql_format",
     ],
     "time": ["time_now", "time_convert", "timezone_convert", "timezone_list"],
     "regex": [
@@ -96,19 +109,23 @@ SERVICE_TOOLS = {
         "color_convert", "unit_convert", "unit_list",
         "markdown_to_html", "html_to_markdown", "pick_choice", "string_truncate",
         "extract_urls", "extract_emails", "email_validate", "text_wrap", "list_unique", "template_fill",
+        "unicode_normalize", "user_agent_parse",
     ],
     "hash": [
         "hash_md5", "hash_sha256", "hash_sha512",
         "base64_encode", "base64_decode", "base64url_encode", "base64url_decode",
         "url_encode", "url_decode", "html_encode", "html_decode",
         "hex_encode", "hex_decode",
-        "uuid_generate", "uuid_parse", "nanoid_generate", "password_generate", "jwt_decode",
+        "uuid_generate", "uuid_parse", "nanoid_generate", "password_generate",
+        "jwt_decode", "jwt_verify", "jwt_sign",
+        "hmac_sign", "hmac_verify", "bcrypt_hash", "bcrypt_verify",
         "radix_convert", "qr_generate", "random_int", "random_string", "hash_compare",
     ],
     "remote": [
         "remote_matrix", "url_parse", "http_status_lookup", "semver_parse", "semver_compare",
         "semver_satisfies", "semver_satisfies_batch",
         "cidr_calc", "cidr_contains", "ip_geolocation", "env_parse",
+        "pem_decode", "x509_parse",
     ],
 }
 
@@ -246,6 +263,30 @@ TOOL_SPECS: Dict[str, Dict[str, Any]] = {
                 "max_errors": {"type": "integer", "default": 20, "minimum": 1, "maximum": 50},
             },
             "required": ["data", "schema"],
+        },
+    },
+    "toml_validate": {
+        "description": "Validate TOML text; return parsed object or error.",
+        "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    },
+    "toml_to_json": {
+        "description": "Parse TOML and return JSON-compatible object.",
+        "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    },
+    "json_to_toml": {
+        "description": "Convert JSON object text to TOML string.",
+        "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    },
+    "sql_format": {
+        "description": "Format SQL text (never executed; reindent + keyword case).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string"},
+                "keyword_case": {"type": "string", "enum": ["upper", "lower", "capitalize"], "default": "upper"},
+                "reindent": {"type": "boolean", "default": True},
+            },
+            "required": ["text"],
         },
     },
     "xml_validate": {
@@ -434,6 +475,25 @@ TOOL_SPECS: Dict[str, Dict[str, Any]] = {
             "required": ["template", "variables"],
         },
     },
+    "unicode_normalize": {
+        "description": "Unicode normalization (NFC/NFD/NFKC/NFKD).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "text": {"type": "string"},
+                "form": {"type": "string", "enum": ["NFC", "NFD", "NFKC", "NFKD"], "default": "NFC"},
+            },
+            "required": ["text"],
+        },
+    },
+    "user_agent_parse": {
+        "description": "Parse User-Agent string into browser, OS, and device hints.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {"user_agent": {"type": "string"}},
+            "required": ["user_agent"],
+        },
+    },
     "hash_md5": {
         "description": "MD5 hex digest of UTF-8 text.",
         "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
@@ -493,6 +553,81 @@ TOOL_SPECS: Dict[str, Dict[str, Any]] = {
     "jwt_decode": {
         "description": "Decode JWT payload and header (no signature verification).",
         "inputSchema": {"type": "object", "properties": {"token": {"type": "string"}}, "required": ["token"]},
+    },
+    "jwt_verify": {
+        "description": "Verify JWT signature (HS* with secret, RS* with public_key PEM).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "token": {"type": "string"},
+                "secret": {"type": "string", "description": "For HS256/384/512"},
+                "public_key": {"type": "string", "description": "PEM public key for RS algorithms"},
+                "algorithms": {"type": "array", "items": {"type": "string"}, "description": "e.g. [\"HS256\"]"},
+            },
+            "required": ["token"],
+        },
+    },
+    "jwt_sign": {
+        "description": "Sign JWT payload (HS* with secret, RS* with private_key PEM).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "payload": {"type": "object", "description": "Claims object or JSON string"},
+                "secret": {"type": "string"},
+                "private_key": {"type": "string", "description": "PEM private key for RS algorithms"},
+                "algorithm": {"type": "string", "default": "HS256"},
+                "header": {"type": "object", "description": "Optional extra JWT header fields"},
+            },
+            "required": ["payload"],
+        },
+    },
+    "hmac_sign": {
+        "description": "HMAC sign message (sha1/sha256/sha512); hex or base64 output.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "message": {"type": "string"},
+                "secret": {"type": "string"},
+                "algorithm": {"type": "string", "default": "sha256"},
+                "encoding": {"type": "string", "enum": ["hex", "base64"], "default": "hex"},
+            },
+            "required": ["message", "secret"],
+        },
+    },
+    "hmac_verify": {
+        "description": "Verify HMAC signature (hex or base64).",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "message": {"type": "string"},
+                "secret": {"type": "string"},
+                "signature": {"type": "string"},
+                "algorithm": {"type": "string", "default": "sha256"},
+            },
+            "required": ["message", "secret", "signature"],
+        },
+    },
+    "bcrypt_hash": {
+        "description": "Bcrypt-hash a password for storage.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "password": {"type": "string"},
+                "rounds": {"type": "integer", "default": 12, "minimum": 4, "maximum": 15},
+            },
+            "required": ["password"],
+        },
+    },
+    "bcrypt_verify": {
+        "description": "Verify password against bcrypt hash.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "password": {"type": "string"},
+                "hash": {"type": "string"},
+            },
+            "required": ["password", "hash"],
+        },
     },
     "random_int": {
         "description": "Random integer in inclusive range (optional seed).",
@@ -625,6 +760,14 @@ TOOL_SPECS: Dict[str, Dict[str, Any]] = {
         "description": "Geolocate public IP: country, city, lat/lon, timezone, ISP.",
         "inputSchema": {"type": "object", "properties": {"ip": {"type": "string"}}, "required": ["ip"]},
     },
+    "pem_decode": {
+        "description": "List PEM blocks in text (label, DER size, SHA256 fingerprint).",
+        "inputSchema": {"type": "object", "properties": {"text": {"type": "string"}}, "required": ["text"]},
+    },
+    "x509_parse": {
+        "description": "Parse X.509 certificate PEM: subject, issuer, validity, SAN, fingerprint.",
+        "inputSchema": {"type": "object", "properties": {"pem": {"type": "string"}}, "required": ["pem"]},
+    },
 }
 
 LOREM = (
@@ -689,18 +832,6 @@ def _text_stats(text: str) -> Dict[str, Any]:
         "sentences": sentences,
         "reading_time_minutes": round(len(words) / wpm, 2),
     }
-
-
-def _jwt_decode(token: str) -> Dict[str, Any]:
-    parts = token.strip().split(".")
-    if len(parts) < 2:
-        raise ValueError("Invalid JWT format")
-    def pad(s: str) -> bytes:
-        s += "=" * (-len(s) % 4)
-        return base64.urlsafe_b64decode(s)
-    header = json.loads(pad(parts[0]))
-    payload = json.loads(pad(parts[1]))
-    return {"header": header, "payload": payload, "signature_present": len(parts) > 2}
 
 
 def invoke_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Any:
@@ -879,6 +1010,39 @@ def invoke_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Any:
 
     if name == "jwt_decode":
         return _jwt_decode(args.get("token", ""))
+    if name == "jwt_verify":
+        return _jwt_verify(
+            args.get("token", ""),
+            args.get("secret"),
+            args.get("public_key"),
+            args.get("algorithms"),
+        )
+    if name == "jwt_sign":
+        return _jwt_sign(
+            args.get("payload"),
+            args.get("secret"),
+            args.get("private_key"),
+            args.get("algorithm", "HS256"),
+            args.get("header"),
+        )
+    if name == "hmac_sign":
+        return _hmac_sign(
+            args.get("message", ""),
+            args.get("secret", ""),
+            args.get("algorithm", "sha256"),
+            args.get("encoding", "hex"),
+        )
+    if name == "hmac_verify":
+        return _hmac_verify(
+            args.get("message", ""),
+            args.get("secret", ""),
+            args.get("signature", ""),
+            args.get("algorithm", "sha256"),
+        )
+    if name == "bcrypt_hash":
+        return _bcrypt_hash(args.get("password", ""), int(args.get("rounds", 12)))
+    if name == "bcrypt_verify":
+        return _bcrypt_verify(args.get("password", ""), args.get("hash", ""))
 
     if name == "remote_matrix":
         return REMOTE_MATRIX
@@ -938,6 +1102,19 @@ def invoke_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Any:
             int(args.get("max_errors", 20)),
         )
 
+    if name == "toml_validate":
+        return _toml_validate(args.get("text", ""))
+    if name == "toml_to_json":
+        return _toml_to_json(args.get("text", ""))
+    if name == "json_to_toml":
+        return _json_to_toml(args.get("text", ""))
+    if name == "sql_format":
+        return _sql_format(
+            args.get("text", ""),
+            args.get("keyword_case", "upper"),
+            bool(args.get("reindent", True)),
+        )
+
     if name == "pick_choice":
         return _pick_choice(args.get("items", []), args.get("seed"))
     if name == "string_truncate":
@@ -958,6 +1135,10 @@ def invoke_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Any:
         return _list_unique(args.get("items", []))
     if name == "template_fill":
         return _template_fill(args.get("template", ""), args.get("variables") or {})
+    if name == "unicode_normalize":
+        return _unicode_normalize(args.get("text", ""), args.get("form", "NFC"))
+    if name == "user_agent_parse":
+        return _user_agent_parse(args.get("user_agent", ""))
 
     if name == "random_int":
         return _random_int(int(args.get("min_val", 0)), int(args.get("max_val", 0)), args.get("seed"))
@@ -1020,6 +1201,10 @@ def invoke_tool(name: str, arguments: Optional[Dict[str, Any]] = None) -> Any:
 
     if name == "ip_geolocation":
         return _ip_geolocation(args.get("ip", ""))
+    if name == "pem_decode":
+        return _pem_decode(args.get("text", ""))
+    if name == "x509_parse":
+        return _x509_parse(args.get("pem", ""))
 
     if name == "markdown_to_html":
         return _markdown_to_html(args.get("text", ""))

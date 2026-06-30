@@ -57,8 +57,35 @@ def cheatsheet_tasks(domain: str) -> List[Dict[str, Any]]:
         },
         {
             "task": "Inspect JWT token",
-            "tools": ["jwt_decode", "base64url_decode"],
-            "workflow_id": "jwt-inspect",
+            "tools": ["jwt_decode", "jwt_verify", "base64url_decode"],
+            "workflow_id": "jwt-full-inspect",
+        },
+        {
+            "task": "TOML / pyproject config",
+            "tools": ["toml_validate", "toml_to_json", "json_schema_validate"],
+            "workflow_id": "toml-config-pipeline",
+        },
+        {
+            "task": "Webhook HMAC signature",
+            "tools": ["hmac_sign", "hmac_verify"],
+            "workflow_id": "webhook-hmac-verify",
+        },
+        {
+            "task": "TLS certificate inspect",
+            "tools": ["pem_decode", "x509_parse"],
+            "workflow_id": "tls-cert-inspect",
+        },
+        {
+            "task": "Password hash (bcrypt)",
+            "tools": ["password_generate", "bcrypt_hash", "bcrypt_verify"],
+        },
+        {
+            "task": "Parse access logs",
+            "tools": ["user_agent_parse", "extract_urls", "ip_geolocation"],
+        },
+        {
+            "task": "Format SQL query",
+            "tools": ["sql_format"],
         },
         {
             "task": "YAML / XML config pipeline",
@@ -191,6 +218,43 @@ def workflow_definitions() -> List[Dict[str, Any]]:
             "category": "security",
             "steps": [
                 {"tool": "jwt_decode", "arguments_hint": {"token": "eyJ..."}},
+            ],
+        },
+        {
+            "id": "jwt-full-inspect",
+            "title": "Decode then verify JWT signature",
+            "category": "security",
+            "steps": [
+                {"tool": "jwt_decode"},
+                {"tool": "jwt_verify", "arguments_hint": {"secret": "your-secret", "algorithms": ["HS256"]}},
+            ],
+        },
+        {
+            "id": "toml-config-pipeline",
+            "title": "TOML config → JSON → schema validation",
+            "category": "config",
+            "steps": [
+                {"tool": "toml_validate"},
+                {"tool": "toml_to_json"},
+                {"tool": "json_schema_validate"},
+            ],
+        },
+        {
+            "id": "webhook-hmac-verify",
+            "title": "Verify webhook HMAC signature (GitHub/Stripe style)",
+            "category": "security",
+            "steps": [
+                {"tool": "hmac_sign", "why": "Optional: compute expected signature"},
+                {"tool": "hmac_verify", "arguments_hint": {"message": "payload", "secret": "whsec_..."}},
+            ],
+        },
+        {
+            "id": "tls-cert-inspect",
+            "title": "Inspect TLS certificate PEM",
+            "category": "network",
+            "steps": [
+                {"tool": "pem_decode"},
+                {"tool": "x509_parse"},
             ],
         },
         {

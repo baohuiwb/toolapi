@@ -1,11 +1,11 @@
 # ToolAPI
 
 [![ToolAPI](https://img.shields.io/badge/toolapi.org-live-3d9eff)](https://toolapi.org/index.html)
-[![MCP tools](https://img.shields.io/badge/MCP%20tools-81-3dd68c)](https://toolapi.org/tools.html)
+[![MCP tools](https://img.shields.io/badge/MCP%20tools-95-3dd68c)](https://toolapi.org/tools.html)
 [![Registry](https://img.shields.io/badge/MCP%20Registry-org.toolapi%2Fhub-blue)](https://registry.modelcontextprotocol.io/v0.1/servers?search=org.toolapi)
-[![Version](https://img.shields.io/badge/version-1.9.3-lightgrey)](https://toolapi.org/status.html)
+[![Version](https://img.shields.io/badge/version-2.0.0-lightgrey)](https://toolapi.org/status.html)
 
-Permanently free public MCP infrastructure for AI agents — **81 tools**, **18 workflows**, no API key.
+Permanently free public MCP infrastructure for AI agents — **95 tools**, **22 workflows**, no API key.
 
 - **Site:** https://toolapi.org
 - **Status:** https://toolapi.org/status.html
@@ -37,6 +37,7 @@ Do not commit `deploy.local.env`, `.env`, or Cloudflare tokens.
 ## Docs
 
 - [TOOLAPI.md](TOOLAPI.md) — architecture and endpoints
+- [../开发收尾手册.md](../开发收尾手册.md) — ops handbook (Chinese, this release)
 - [promote/PROMOTE.md](promote/PROMOTE.md) — directory listings
 - [ops/rotate-cf-token.md](ops/rotate-cf-token.md) — CF token rotation runbook
 

@@ -26,6 +26,11 @@ echo "cloudflared=$(systemctl is-active cloudflared 2>/dev/null || echo unknown)
 echo "fail2ban=$(systemctl is-active fail2ban 2>/dev/null || echo unknown)"
 echo "beszel=$(systemctl is-active beszel-agent 2>/dev/null || echo unknown)"
 curl -s --max-time 3 http://127.0.0.1:8080/api/health || echo HEALTH_FAIL
+echo
+curl -s --max-time 3 http://127.0.0.1:8080/api/v1/stats || echo STATS_FAIL
+echo
+cat /opt/toolapi/data/call_log.json 2>/dev/null || echo CALLLOG_FAIL
+echo
 df -h / | tail -1
 REMOTE
 done
@@ -56,9 +61,19 @@ for site in it:
             entry["fail2ban"] = ln.split("=", 1)[1]
         elif ln.startswith("beszel="):
             entry["beszel"] = ln.split("=", 1)[1]
-        elif ln.strip().startswith("{") and "version" in ln:
+        elif ln.strip().startswith("{") and "version" in ln and "calls_today" not in ln:
             try:
                 entry["health"] = json.loads(ln)
+            except json.JSONDecodeError:
+                pass
+        elif ln.strip().startswith("{") and "calls_today" in ln:
+            try:
+                entry["stats"] = json.loads(ln)
+            except json.JSONDecodeError:
+                pass
+        elif ln.strip().startswith("{") and '"entries"' in ln:
+            try:
+                entry["call_log"] = json.loads(ln)
             except json.JSONDecodeError:
                 pass
         elif "%" in ln and "/" in ln:
@@ -70,7 +85,38 @@ try:
     status = json.loads(pub)
 except json.JSONDecodeError:
     status = {"raw": pub[:300]}
-doc = {"lastCollected": ts, "publicStatus": status, "servers": servers}
+
+cluster_calls_today = 0
+cluster_total = 0
+stats_day = ""
+cluster_log = []
+for entry in servers:
+    st = entry.get("stats") or {}
+    if isinstance(st, dict) and st.get("day"):
+        stats_day = st.get("day", stats_day)
+        cluster_calls_today += int(st.get("calls_today") or 0)
+        cluster_total += int(st.get("total_calls") or 0)
+    clog = entry.get("call_log") or {}
+    if isinstance(clog, dict):
+        for row in clog.get("entries") or []:
+            if isinstance(row, dict):
+                cluster_log.append({**row, "node": entry.get("id", "?")})
+cluster_log.sort(key=lambda r: r.get("ts") or 0, reverse=True)
+cluster_log = cluster_log[:150]
+
+doc = {
+    "lastCollected": ts,
+    "publicStatus": status,
+    "clusterStats": {
+        "day": stats_day,
+        "calls_today_success": cluster_calls_today,
+        "total_calls_success": cluster_total,
+        "nodes_reporting": sum(1 for e in servers if e.get("stats")),
+        "log_entries": len(cluster_log),
+    },
+    "clusterCallLog": cluster_log,
+    "servers": servers,
+}
 json.dump(doc, open(out, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
 print("OK", out, len(servers))
 PY

@@ -13,7 +13,7 @@ from tool_registry import invoke_tool, mcp_tools_list
 
 MCP_VERSION = "2024-11-05"
 SERVER_NAME = "toolapi"
-SERVER_VERSION = "1.9.3"
+SERVER_VERSION = "2.0.0"
 
 _sessions: Dict[str, asyncio.Queue] = {}
 
@@ -37,6 +37,7 @@ def handle_jsonrpc(
     domain: str,
     headers: Optional[Dict[str, str]] = None,
     client_ip: str = "unknown",
+    transport: str = "mcp",
 ) -> Dict[str, Any]:
     id_ = msg.get("id")
     method = msg.get("method", "")
@@ -68,9 +69,10 @@ def handle_jsonrpc(
         allowed = {t["name"] for t in mcp_tools_list(site)}
         if name not in allowed:
             return _rpc_error(id_, -32602, f"Tool not available on this host: {name}")
-        from gateway import gate_tool_call
+        from gateway import build_call_context, gate_tool_call, record_successful_call, resolve_client_ip
 
-        ok, err = gate_tool_call(client_ip, name)
+        ips = resolve_client_ip(headers or {}, client_ip)
+        ok, err = gate_tool_call(ips["client_ip"], name)
         if not ok:
             return _rpc_result(
                 id_,
@@ -78,6 +80,18 @@ def handle_jsonrpc(
             )
         try:
             result = invoke_tool(name, arguments)
+            record_successful_call(
+                name,
+                build_call_context(
+                    site=site,
+                    tool_name=name,
+                    transport=transport,
+                    headers=headers,
+                    direct_ip=client_ip,
+                    path="/mcp tools/call",
+                    argument_keys=list(arguments.keys()) if isinstance(arguments, dict) else [],
+                ),
+            )
             return _rpc_result(id_, _text_content(result))
         except Exception as e:
             return _rpc_result(id_, {
@@ -154,11 +168,11 @@ def create_mcp_router(site: str, domain: str) -> APIRouter:
 
         if isinstance(body, list):
             for item in body:
-                resp = handle_jsonrpc(item, site, domain, headers, client_ip)
+                resp = handle_jsonrpc(item, site, domain, headers, client_ip, "mcp-sse")
                 if resp is not None:
                     await queue.put(resp)
         else:
-            resp = handle_jsonrpc(body, site, domain, headers, client_ip)
+            resp = handle_jsonrpc(body, site, domain, headers, client_ip, "mcp-sse")
             if resp is not None:
                 await queue.put(resp)
         return Response(status_code=202)
@@ -172,11 +186,11 @@ def create_mcp_router(site: str, domain: str) -> APIRouter:
         if isinstance(body, list):
             out = []
             for item in body:
-                resp = handle_jsonrpc(item, site, domain, headers, client_ip)
+                resp = handle_jsonrpc(item, site, domain, headers, client_ip, "mcp-http")
                 if resp is not None:
                     out.append(resp)
             return out
-        resp = handle_jsonrpc(body, site, domain, headers, client_ip)
+        resp = handle_jsonrpc(body, site, domain, headers, client_ip, "mcp-http")
         if resp is None:
             return Response(status_code=204)
         return resp

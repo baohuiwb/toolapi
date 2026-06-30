@@ -7,7 +7,7 @@ import re
 import time
 import urllib.request
 from datetime import date
-from typing import Any, Optional
+from typing import Any, Dict, Optional
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from fastapi.responses import PlainTextResponse, JSONResponse, RedirectResponse
@@ -15,7 +15,16 @@ from starlette.middleware.gzip import GZipMiddleware
 from starlette.staticfiles import StaticFiles
 
 from ai_catalog import for_ai_json, for_ai_txt, hub_llms_txt_enhanced, discover_json, humans_txt, ai_txt
-from gateway import admin_stats, batch_limit, gate_tool_call, init_gateway, public_stats
+from gateway import (
+    admin_stats,
+    batch_limit,
+    build_call_context,
+    gate_tool_call,
+    init_gateway,
+    public_stats,
+    record_successful_call,
+    resolve_client_ip,
+)
 from hub_pages import (
     hub_landing_html,
     site_landing_html,
@@ -84,11 +93,11 @@ INDEXNOW_KEY = os.environ.get("INDEXNOW_KEY", "toolapi-org-indexnow-key-v192")
 
 SERVICES = {
     "cron": {"host": "cron", "title": "Cron Parser API", "desc": "Parse, validate cron and preview next execution times"},
-    "json": {"host": "json", "title": "JSON, YAML & XML API", "desc": "JSON/CSV/YAML/XML validate, format, convert"},
+    "json": {"host": "json", "title": "JSON, YAML, TOML, XML & SQL API", "desc": "JSON/CSV/YAML/TOML/XML validate, convert, JSON Schema, SQL format"},
     "time": {"host": "time", "title": "Timestamp & Timezone API", "desc": "Unix/ISO conversion and IANA timezone convert"},
-    "regex": {"host": "regex", "title": "Regex, Text & Convert API", "desc": "Regex, text, color/unit, Markdown/HTML conversion"},
-    "hash": {"host": "hash", "title": "Hash, Encode & ID API", "desc": "MD5/SHA, encodings, UUID, nanoid, radix, QR, JWT, password"},
-    "remote": {"host": "remote", "title": "Network & Dev Reference API", "desc": "IP geo, CIDR, URL parse, HTTP status, semver, remote matrix"},
+    "regex": {"host": "regex", "title": "Regex, Text & Convert API", "desc": "Regex, text, Unicode, User-Agent, color/unit, Markdown/HTML"},
+    "hash": {"host": "hash", "title": "Hash, Crypto & ID API", "desc": "MD5/SHA, HMAC, JWT, bcrypt, encodings, UUID, nanoid, QR"},
+    "remote": {"host": "remote", "title": "Network & Dev Reference API", "desc": "IP geo, CIDR, PEM/X.509, URL parse, semver, HTTP status"},
 }
 
 
@@ -98,6 +107,18 @@ def _startup():
     warm_manifest_cache(DOMAIN, SERVICES, SITE)
 
 app.include_router(create_mcp_router(SITE, DOMAIN))
+
+
+def _request_headers(request: Request) -> Dict[str, str]:
+    return {k.lower(): v for k, v in request.headers.items()}
+
+
+def _direct_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+def _rate_limit_ip(request: Request) -> str:
+    return resolve_client_ip(_request_headers(request), _direct_ip(request))["client_ip"]
 
 
 def base_url(sub: str) -> str:
@@ -624,12 +645,26 @@ async def rest_tools_call(payload: dict, request: Request):
     allowed = {t["name"] for t in mcp_tools_list(SITE)}
     if name not in allowed:
         raise HTTPException(404, f"Tool not on this host: {name}")
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _rate_limit_ip(request)
+    hdr = _request_headers(request)
     ok, err = gate_tool_call(client_ip, name)
     if not ok:
         raise HTTPException(429, err)
     try:
-        return {"name": name, "result": invoke_tool(name, arguments)}
+        result = invoke_tool(name, arguments)
+        record_successful_call(
+            name,
+            build_call_context(
+                site=SITE,
+                tool_name=name,
+                transport="rest",
+                headers=hdr,
+                direct_ip=_direct_ip(request),
+                path=str(request.url.path),
+                argument_keys=list(arguments.keys()) if isinstance(arguments, dict) else [],
+            ),
+        )
+        return {"name": name, "result": result}
     except Exception as e:
         raise HTTPException(400, str(e))
 
@@ -640,7 +675,8 @@ async def rest_tools_batch(payload: dict, request: Request):
     calls = payload.get("calls") or []
     if not isinstance(calls, list) or not calls:
         raise HTTPException(400, "Provide calls: [{name, arguments}, ...]")
-    client_ip = request.client.host if request.client else "unknown"
+    client_ip = _rate_limit_ip(request)
+    hdr = _request_headers(request)
     max_batch = batch_limit()
     if len(calls) > max_batch:
         raise HTTPException(
@@ -660,10 +696,23 @@ async def rest_tools_batch(payload: dict, request: Request):
             results.append({"index": i, "name": name, "error": err})
             continue
         try:
+            result = invoke_tool(name, arguments)
+            record_successful_call(
+                name,
+                build_call_context(
+                    site=SITE,
+                    tool_name=name,
+                    transport="rest-batch",
+                    headers=hdr,
+                    direct_ip=_direct_ip(request),
+                    path=str(request.url.path),
+                    argument_keys=list(arguments.keys()) if isinstance(arguments, dict) else [],
+                ),
+            )
             results.append({
                 "index": i,
                 "name": name,
-                "result": invoke_tool(name, arguments),
+                "result": result,
             })
         except Exception as e:
             results.append({"index": i, "name": name, "error": str(e)})
